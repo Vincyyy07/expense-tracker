@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinTrack — Personal Expense Tracker</title>
+
+  <!-- Modern Typography (Plus Jakarta Sans & Inter) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <!-- Application Script -->
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <div class="page-backdrop" aria-hidden="true"></div>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+          </svg>
+        </div>
+        <div>
+          <h1>FinTrack</h1>
+          <p class="subtitle">Smart Personal Finance Dashboard</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="header-badge" title="Your data is automatically saved in your browser">
+          <span class="status-dot"></span>
+          <span>Saved locally</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dashboard -->
+    <main class="dashboard">
+      <!-- 1. Summary Cards -->
+      <section class="summary-grid" aria-label="Financial Summary">
+        <article class="card summary-card balance-card">
+          <div class="card-header">
+            <span class="card-label">Total Balance</span>
+            <span class="card-icon balance-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="6" width="20" height="12" rx="2" />
+                <circle cx="12" cy="12" r="2" />
+                <path d="M6 12h.01M18 12h.01" />
+              </svg>
+            </span>
+          </div>
+          <p class="card-value" id="total-balance">$0.00</p>
+          <div class="card-footer">
+            <span class="card-hint">Net available funds</span>
+            <span class="metric-pill neutral" id="savings-rate-pill">0% saved</span>
+          </div>
+        </article>
+
+        <article class="card summary-card income-card">
+          <div class="card-header">
+            <span class="card-label">Total Income</span>
+            <span class="card-icon income-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+                <polyline points="17 6 23 6 23 12" />
+              </svg>
+            </span>
+          </div>
+          <p class="card-value income-text" id="total-income">$0.00</p>
+          <div class="card-footer">
+            <span class="card-hint">All recorded earnings</span>
+            <span class="metric-pill income" id="income-count-pill">0 entries</span>
+          </div>
+        </article>
+
+        <article class="card summary-card expense-card">
+          <div class="card-header">
+            <span class="card-label">Total Expenses</span>
+            <span class="card-icon expense-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 18 13.5 8.5 8.5 13.5 1 6" />
+                <polyline points="17 18 23 18 23 12" />
+              </svg>
+            </span>
+          </div>
+          <p class="card-value expense-text" id="total-expenses">$0.00</p>
+          <div class="card-footer">
+            <span class="card-hint">All recorded spending</span>
+            <span class="metric-pill expense" id="expense-count-pill">0 entries</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- 2. Content Grid: Add Transaction + Transaction History -->
+      <section class="main-grid">
+        <!-- Add Transaction Form -->
+        <div class="card form-card">
+          <div class="section-header">
+            <h2>Add Transaction</h2>
+            <p>Quickly log an income or expense</p>
+          </div>
+
+          <form id="transaction-form" novalidate>
+            <!-- Segmented Type Toggle -->
+            <div class="form-group">
+              <label>Transaction Type</label>
+              <div class="type-toggle" role="group" aria-label="Transaction Type">
+                <button
+                  type="button"
+                  class="type-btn active expense"
+                  data-type="expense"
+                  id="btn-type-expense"
+                >
+                  <span class="type-dot expense"></span>
+                  Expense
+                </button>
+                <button
+                  type="button"
+                  class="type-btn income"
+                  data-type="income"
+                  id="btn-type-income"
+                >
+                  <span class="type-dot income"></span>
+                  Income
+                </button>
+              </div>
+              <input type="hidden" id="tx-type" name="type" value="expense" />
+            </div>
+
+            <div class="form-group">
+              <label for="tx-name">Transaction Name</label>
+              <input
+                type="text"
+                id="tx-name"
+                name="name"
+                placeholder="e.g., Grocery shopping, Monthly salary"
+                maxlength="60"
+                required
+              />
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="tx-amount">Amount ($)</label>
+                <div class="input-with-prefix">
+                  <span class="input-prefix">$</span>
+                  <input
+                    type="number"
+                    id="tx-amount"
+                    name="amount"
+                    placeholder="0.00"
+                    step="0.01"
+                    min="0.01"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="tx-date">Date</label>
+                <input type="date" id="tx-date" name="date" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="tx-category">Category</label>
+              <select id="tx-category" name="category" required>
+                <option value="Food">🍔 Food</option>
+                <option value="Shopping">🛍️ Shopping</option>
+                <option value="Transportation">🚗 Transportation</option>
+                <option value="Entertainment">🎬 Entertainment</option>
+                <option value="Healthcare">🏥 Healthcare</option>
+                <option value="Education">📚 Education</option>
+                <option value="Salary">💼 Salary</option>
+                <option value="Other">📦 Other</option>
+              </select>
+            </div>
+
+            <!-- Inline Validation Error Message -->
+            <p class="form-error" id="form-error" role="alert" aria-live="polite"></p>
+
+            <button type="submit" class="btn-primary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              Add Transaction
+            </button>
+          </form>
+        </div>
+
+        <!-- Transaction History -->
+        <div class="card history-card">
+          <div class="history-top">
+            <div class="section-header">
+              <h2>Transaction History</h2>
+              <p id="transaction-count">0 transactions</p>
+            </div>
+
+            <!-- Quick Type Filter Pills -->
+            <div class="filter-pills" role="group" aria-label="Filter transactions by type">
+              <button type="button" class="filter-pill active" data-filter="all">All</button>
+              <button type="button" class="filter-pill" data-filter="income">Income</button>
+              <button type="button" class="filter-pill" data-filter="expense">Expenses</button>
+            </div>
+          </div>
+
+          <div class="search-box">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="search"
+              id="search-input"
+              placeholder="Search by transaction name or category..."
+              aria-label="Search transactions"
+            />
+          </div>
+
+          <div class="transaction-list-wrapper">
+            <ul class="transaction-list" id="transaction-list" aria-label="Transactions"></ul>
+
+            <!-- Empty State -->
+            <div class="empty-state" id="empty-state">
+              <div class="empty-icon" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="9" y1="15" x2="15" y2="15" />
+                </svg>
+              </div>
+              <p class="empty-title" id="empty-title">No transactions yet</p>
+              <p class="empty-desc" id="empty-desc">Add your first income or expense using the form.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Analytics & Charts -->
+      <section class="analytics-grid" aria-label="Financial Analytics">
+        <div class="card chart-card">
+          <div class="section-header">
+            <h2>Income vs Expense</h2>
+            <p>Overall comparison of earnings and spending</p>
+          </div>
+          <div class="chart-container">
+            <canvas id="income-expense-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="section-header">
+            <h2>Expenses by Category</h2>
+            <p>Where your money goes across categories</p>
+          </div>
+          <div class="chart-container">
+            <canvas id="category-chart"></canvas>
+            <p class="chart-empty-msg" id="category-empty-msg">Add an expense to see category breakdown.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Monthly Spending Summary -->
+      <section class="card monthly-card" aria-label="Monthly Spending Summary">
+        <div class="section-header">
+          <h2>Monthly Spending Summary</h2>
+          <p>Month-by-month overview of your income, expenses, and net balance</p>
+        </div>
+
+        <div class="monthly-table-wrapper">
+          <table class="monthly-table" id="monthly-table">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Income</th>
+                <th>Expenses</th>
+                <th>Net Balance</th>
+              </tr>
+            </thead>
+            <tbody id="monthly-summary-body"></tbody>
+          </table>
+          <p class="monthly-empty-msg" id="monthly-empty-msg">No monthly data available yet.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
